@@ -73,6 +73,25 @@ wing_volume = drag_polar.calculate_volume("MS(1)-0313.txt", wing["Aspect ratio"]
 fuel_volume = m_f/805 
 print(wing_volume, fuel_volume) 
 
+C_T = 22*wing["Bypass ratio"] ** -0.19
+V_CR = wing["Cruise speed"]
+K = 1/(math.pi * AR * wing["Oswald factor"])
+
+[P_cruise, T_cruise, rho_cruise] = ISA.calculate(41000, 0, 15, "ft")
+W1 = wing["MTOM"]*9.80665
+W_fuel = wing["Fuel mass"]*9.80665
+W2 = W1 - W_fuel
+q = 0.5 * rho_cruise * V_CR**2
+CL_des = 1.1 * (1/q) * (W1 + W2)/(2 * wing["Wing area"])
+
+M_DD = 0.95 - 0.131 - CL_des/10
+Delta_CD_w = drag_polar.calculate_C_dw(wing["Mach number cruise"], M_DD)
+CD = wing["CD0"] + K*CL_des**2 + Delta_CD_w
+D = CD * 1/2 * rho_cruise * V_CR**2
+
+SAR = V_CR/(D*C_T)
+
+print(SAR)
 
 
 # 4 - iterative loop for maximizing SAR
@@ -84,7 +103,7 @@ best_AR = 0
 optimal_wing = wing.copy()
 ar_sar_arr = []
 
-for AR in np.arange(7,13,0.1): # [-]
+for AR in np.arange(11,12,0.1): # [-]
     wing["Aspect ratio"] = AR
 
     # design point creation
