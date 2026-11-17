@@ -5,6 +5,7 @@ import math
 import torenbeek_weight as wc2
 import drag_computation2 as dc2
 import ISA
+import drag_polar
 #import the class II mass estimation
 
 df = pd.read_excel('final_wing_planform.xlsx')
@@ -41,6 +42,11 @@ tolerance = 5e-4
 error = 1.0
 #Iterate in a while loop until the MTOM error is less than 0.05% (arbitrary)
 n=0
+wing_volume = drag_polar.calculate_volume("MS(1)-0313.txt", wing["Aspect ratio"], S_old, wing["Taper ratio"], 0.2, 0.8)
+fuel_volume = m_f/805 
+print(f"The final values are m_f = {m_f} kg\nmtom_new = {mtom_old} kg\noem = {oem} kg")
+print(f"The final wing values are S = {S_old} m^2\n")
+print(f"The available volume of the wings is {wing_volume} and the requried is {fuel_volume}")
 
 print(wc2.w_wing(
     mzfw,
@@ -89,7 +95,7 @@ while (error > tolerance) and (n<100):
     T_cruise, 
     wing["dynamic viscosity cruise"]
   )
-  oem = wc2.class_2_zero_fuel_weight(mtom_old, mzfw, S_old, b_wing, c_r_wing*wing['t/c MS0313'], math.atan(-c_r_wing*(1-wing['Taper ratio'])/(2*b_wing)), 3, S_H, S_V, wing['sweep H'], wing['sweep V'], 236.03, wing['H tail arm'], wing['Fuselage diameter'], wing['Fuselage diameter'], math.pi*wing['Fuselage diameter']*wing['Fuselage length'])
+  oem = wc2.class_2_operating_empty_weight(mtom_old, mzfw, S_old, b_wing, c_r_wing*wing['t/c MS0313'], math.atan(-c_r_wing*(1-wing['Taper ratio'])/(2*b_wing)), 3, S_H, S_V, wing['sweep H'], wing['sweep V'], 236.03, wing['H tail arm'], wing['Fuselage diameter'], wing['Fuselage diameter'], math.pi*wing['Fuselage diameter']*wing['Fuselage length'])
   #CHECK EXCEL VALUES WITH GROUP
   mzfw = oem + wing['Maximum payload']
   #The m_f can be obtained with the range of the aircraft, however this may give issues in the convergence of the code since the aircraft is becoming heavier while the dimensional components are not growing
@@ -137,7 +143,10 @@ while (error > tolerance) and (n<100):
   mtom_old = mtom_new
   S_old = S_new
 #CHECK THAT THE FUEL CAN BE STORED IN THE WINGS
+wing_volume = drag_polar.calculate_volume("MS(1)-0313.txt", wing["Aspect ratio"], S_new, wing["Taper ratio"], 0.2, 0.8)
+fuel_volume = m_f/805 
 print(f"The final values are m_f = {m_f} kg\nmtom_new = {mtom_new} kg\noem = {oem} kg\nC_D0 = {CD_0}")
 print(f"The final wing values are S = {S_new} m^2\n")
+print(f"The available volume of the wings is {wing_volume} and the requried is {fuel_volume}")
 
 
