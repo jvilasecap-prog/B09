@@ -75,7 +75,7 @@ print(wing_volume, fuel_volume)
 
 C_T = 22*wing["Bypass ratio"] ** -0.19
 V_CR = wing["Cruise speed"]
-K = 1/(math.pi * AR * wing["Oswald factor"])
+K = 1/(math.pi * 8 * wing["Oswald factor"])
 
 [P_cruise, T_cruise, rho_cruise] = ISA.calculate(41000, 0, 15, "ft")
 W1 = wing["MTOM"]*9.80665

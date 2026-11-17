@@ -13,6 +13,7 @@ def CL_cl_ratio(sweep):
 
     return np.interp(sweep, x_graph, y_graph)
 
+
 def d_alpha_stall_calculation(sweep):
     # calculated sharpness were rounded to be above 4 at all times, hence using that respective graph
     # using quadratic approximation using approximation of points take from graph by hand
@@ -52,7 +53,7 @@ def calculate(wing):
     # 2 - CL_alpha using semi-empiric formula
 
     AR = wing["Aspect ratio"]
-    beta = math.sqrt(1 - wing["Mach number cruise"])
+    beta = math.sqrt(1 - wing["Mach number cruise"]**2)
     eta = 0.95
 
     #   calculation for half sweep angle

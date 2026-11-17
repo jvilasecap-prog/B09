@@ -5,11 +5,13 @@ def compute_Re(rho, M, a, l, visc, k):
   Re1 = rho*M*a*l/visc
   Re2 = 38.21*(l/k)**(1.053)
   return min(Re1, Re2)
+
 def compute_Cf(lam_part, Re, M):
   C_f_lam = 1.328/math.sqrt(Re)
   C_f_tur = 0.455 / ((math.log10(Re) ** 2.58) * ((1 + 0.144 * (M ** 2)) ** 0.65))
   C_f = C_f_lam*lam_part + C_f_tur * (1-lam_part)
   return C_f
+
 def drag_compute(mac_wing, mac_H, mac_V, S_wing, S_H, S_V, D_engine, l_engine, D_fuselage, L1, L2, L3, M, rho_cruise, T_cruise, visc_cruise):
   #cf = 0.0045 #Light aircraft twin engine
 
@@ -79,7 +81,7 @@ def drag_compute(mac_wing, mac_H, mac_V, S_wing, S_H, S_V, D_engine, l_engine, D
   IF_engine = 1.3
   #wave drag considered negligible since M < M_DD
 
-  C_D = (C_f_wing*FF_wing*IF_wing*S_wet_wing + C_f_H*FF_H*IF_H*S_wet_H + C_f_V*FF_V*IF_V*S_wet_V + C_f_fuselage*FF_fuselage*IF_fuselage*S_wet_fuselage + C_f_engine*FF_engine*IF_engine*S_wet_engine)/S_wing
+  C_D = (C_f_wing*FF_wing*IF_wing*S_wet_wing + C_f_H*FF_H*IF_H*S_wet_H + C_f_V*FF_V*IF_V*S_wet_V + C_f_fuselage*FF_fuselage*IF_fuselage*S_wet_fuselage + C_f_engine*FF_engine*IF_engine*S_wet_engine)
   return C_D
 
   #to check the file
