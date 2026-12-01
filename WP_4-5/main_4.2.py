@@ -76,7 +76,7 @@ def main():
     #Fill in A_array with something
     A_array = np.array([])
 
-    Lines = gg.get_L_values(A, B, C, D, t)
+    Lines = gg.get_L_values(A, B, C, D, t, t, t, t)
     Points = gg.get_A_values(A_array)
 
     pos_cen = gg.global_Centroid(Lines, Points)
