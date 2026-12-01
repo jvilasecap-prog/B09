@@ -15,7 +15,7 @@ Y, CHORD, AI, CL, CDI, CM = 0, 1, 2, 3, 5, 7
 RHO = 0.2874             # Air density [kg/m^3]
 V = 200.6                # True airspeed [m/s]
 MTOM = 7990.182          # Maximum take-off mass [kg]
-N = 1.5                  # Load factor [-]
+N = 1                    # Load factor [-]
 G = 9.80665              # Gravitational acceleration [m/s^2]
 S = 26.6518587498352     # Total wing area [m^2]
 
