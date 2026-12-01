@@ -28,11 +28,11 @@ def get1_L_value(A, B, t):
     line_added = Line(x_mid, y_mid, L, theta, t)
     return line_added
 
-def get_L_values(A, B, C, D, t):
-  Line_AB = get1_L_value(A, B, t)
-  Line_BC = get1_L_value(B, C, t)
-  Line_CD = get1_L_value(C, D, t)
-  Line_DA = get1_L_value(D, A, t)
+def get_L_values(A, B, C, D, t_a, t_b, t_c, t_d):
+  Line_AB = get1_L_value(A, B, t_a)
+  Line_BC = get1_L_value(B, C, t_b)
+  Line_CD = get1_L_value(C, D, t_c)
+  Line_DA = get1_L_value(D, A, t_d)
   return Line_AB, Line_BC, Line_CD, Line_DA
 
 # there will be an array size [N, 3] where N is the number of area points and [3] is [x, y, A]
