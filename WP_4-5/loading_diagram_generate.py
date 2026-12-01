@@ -5,7 +5,6 @@ Main file for running strength-limited design simulations
 from scipy import integrate as ig
 from scipy import interpolate as ip
 from matplotlib import pyplot as plt
-from matplotlib.patches import FancyArrowPatch
 from pathlib import Path
 import random as rd
 import numpy as np
@@ -30,7 +29,7 @@ WING_AREA = 26.6518587498352  # m^2
 WING_MTOM = 7990.18
 MAC_LEN = 1.651865461  # m
 TANK_END = 3  # m (spanwise location of the outboard fuel tank wall)
-ROOT_CHORD = 2 * WING_AREA / (WING_SPAN * ( 1 + TAPER_RATIO )) # m
+ROOT_CHORD = 2 * WING_AREA / (WING_SPAN * (1 + TAPER_RATIO))  # m
 
 
 # flight conditions
@@ -114,10 +113,13 @@ def fuel_weight_distribution(
         0.0,
     )
 
-def get_torsion_from_lift(lift: np.typing.NDArray, ) -> np.typing.NDArray:
-    spanwise_stations = lift[:,0]
+
+def get_torsion_from_lift(
+    lift: np.typing.NDArray,
+) -> np.typing.NDArray:
+    spanwise_stations = lift[:, 0]
     chord_distr = chord_dist(spanwise_stations / spanwise_stations[-1]) * ROOT_CHORD
-    return np.column_stack((spanwise_stations, lift[:,1] * chord_distr / 4))
+    return np.column_stack((spanwise_stations, lift[:, 1] * chord_distr / 4))
 
 
 def internal_any(
@@ -174,7 +176,7 @@ def internal_any(
 
 if __name__ == "__main__":
 
-    fig, (shear, moment, loadax) = plt.subplots(1, 3)
+    fig, ((shear, moment), (torque, loadax)) = plt.subplots(2, 2)
 
     # Trial loadings taken from the Statics coursebook assignment 7-78
     # force_a = (0., -10.)
@@ -190,10 +192,18 @@ if __name__ == "__main__":
     fuel_weight = np.column_stack(
         (spanwise_stations, fuel_weight_distribution(spanwise_stations))
     )
+
     wing_weight = np.column_stack(
         (spanwise_stations, wing_weight_distribution(spanwise_stations))
     )
-    lift_distr = -np.column_stack((-spanwise_stations, aero.lift(spanwise_stations)))
+
+    lift_distr = -np.column_stack((-spanwise_stations, aero.normal_force(spanwise_stations)))
+
+    torque_pitch_distr = -np.column_stack(
+        (-spanwise_stations, aero.pitching_moment(spanwise_stations))
+    )
+
+    torque_lift_distr = get_torsion_from_lift(lift_distr)
 
     # calculate internal forces
     shear_loading = internal_any(
@@ -206,14 +216,18 @@ if __name__ == "__main__":
             (shear_loading[:, 0], -shear_loading[:, 1])
         )  # this argument relates the shear loading to the moment, should not be changed
     )
+    torque_loading = internal_any(
+        torque_pitch_distr=torque_pitch_distr,
+        torque_lift_distr=torque_lift_distr,
+    )
 
     # draw internal forces
     shear.plot(shear_loading[:, 0], shear_loading[:, 1])
     moment.plot(moment_loading[:, 0], moment_loading[:, 1])
-    loadax.plot(lift_distr[:, 0], lift_distr[:, 1])
+    torque.plot(torque_loading[:, 0], torque_loading[:, 1])
 
     # format and show the graphs
-    for ax in (shear, moment, loadax):
+    for ax in (shear, moment, torque, loadax):
         ax.set_xlabel("z")
         ax.spines["bottom"].set_position("zero")
         ax.spines["bottom"].set_position(("data", 0))
@@ -222,4 +236,5 @@ if __name__ == "__main__":
 
     shear.set_ylabel("internal shear force")
     moment.set_ylabel("interal bending moment")
+    torque.set_ylabel("internal twisting moment")
     plt.show()
