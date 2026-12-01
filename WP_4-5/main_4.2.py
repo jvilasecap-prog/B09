@@ -37,6 +37,9 @@ def main():
   c_r = 2*S/(b*(1+taper))
   c_t = taper*c_r
 
+  n_stations = 50
+  z_span = np.linspace(0, b / 2, n_stations)
+  
   #Points for unit chord with coordinate system LE
   A = np.array([c_LE, yLE[1]])
   B = np.array([c_TE, yTE[1]])
@@ -49,10 +52,9 @@ def main():
   B_new = B - B   # -> [0, 0]
   C_new = B - C
   D_new = B - D
-  t = 0.002#Preliminary value that can be changed
 
-  n_stations = 50
-  z_span = np.linspace(0, b / 2, n_stations)
+  to = 0.002#Preliminary value that can be changed
+  t = np.array(to*(1-2*(1-taper)*z/b) for z in z_span)
   
   #M, T and E G values to test
   T = np.linspace(0, 500, n_stations)
