@@ -54,10 +54,22 @@ def main():
   D_new = B - D
 
   #Design 1
-  n_stringers_surface = 4
+  # n_stringers_surface = 4
+  # A_stringer = 2*10**(-4)
+  # t_upper = 0.005
+  # t_sides = 0.004
+
+  #Design 2
+  # n_stringers_surface = 4
+  # A_stringer = 5*10**(-4)
+  # t_upper = 0.0025
+  # t_sides = 0.003
+  #Design 3
+  n_stringers_surface = 10
   A_stringer = 2*10**(-4)
-  t_upper = 0.005
-  t_sides = 0.004
+  t_upper = 0.0025
+  t_sides = 0.003
+  
   Stringers_list = []
   #Stringers of the upper surface
   for i in range(n_stringers_surface):
@@ -72,7 +84,6 @@ def main():
     y = float(C_new[1] + i*(D_new[1] - C_new[1])/(n_stringers_surface-1))
     Stringer = [x, y, A_stringer]
     Stringers_list.append(Stringer)
-  print(Stringers_list)
   
   #M, T and E G values to test
   T = np.linspace(0, 500, n_stations)
@@ -118,12 +129,24 @@ def main():
 
   #TRY TO PLOT THE IXX AND IYY
   fig, ax = plt.subplots(figsize=(8, 5))
-  ax.plot(z_span, Ixx_list, label=r"$I_{xx}$", linewidth=2)
   ax.plot(z_span, Iyy_list, label=r"$I_{yy}$", linewidth=2)
-  ax.plot(z_span, J_list, label=r"$J$", linewidth=2)
+  ax.ticklabel_format(axis='y', style='sci', scilimits=(0, 0))
   ax.set_xlabel("Spanwise position y [m]")
   ax.set_ylabel(r"Second moment of area [m$^4$]")
-  ax.set_title(r"$I_{xx}$, $I_{yy}$ and $J$ along the wingspan")
+  ax.set_title(r"$I_{yy}$ along the wingspan design 3")
+  ax.grid(True, alpha=0.3)
+  ax.legend()
+  plt.tight_layout()
+  plt.show()
+
+  #PLOT J
+  fig, ax = plt.subplots(figsize=(8, 5))
+  ax.plot(z_span, Ixx_list, label=r"$I_{xx}$", linewidth=2)
+  ax.plot(z_span, J_list, label=r"$J$", linewidth=2)
+  ax.ticklabel_format(axis='y', style='sci', scilimits=(0, 0))
+  ax.set_xlabel("Spanwise position y [m]")
+  ax.set_ylabel(r"Second moment of area [m$^4$]")
+  ax.set_title(r"$I_{xx}$ and J$ along the wingspan design 3")
   ax.grid(True, alpha=0.3)
   ax.legend()
   plt.tight_layout()
@@ -132,6 +155,7 @@ def main():
   fig, ax = plt.subplots(figsize=(8, 5))
   ax.plot(z_span, theta, label=r"$theta(rad)$", linewidth=2)
   ax.plot(z_span, v, label=r"$deflection(m)$", linewidth=2)
+  ax.ticklabel_format(axis='y', style='sci', scilimits=(0, 0))
   ax.set_xlabel("Spanwise position y [m]")
   ax.set_ylabel(r"Deflections")
   ax.set_title(r"twist and bending distribution along the wingspan")

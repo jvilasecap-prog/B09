@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import os
 
 OEW = 4628.68
 MPW = 1010.0
@@ -25,11 +26,11 @@ safety_factor = 1.5
 
 # 1 = OEW sea level, 2 = MTOW sea level, 3 = ZFW sea level
 # 4 = OEW cruise,    5 = MTOW cruise,    6 = ZFW cruise
-# 0 = all six, one after the other
-case_number = 2
+case_number = 6
 
-# 1 = VC = 0.8 VD, 2 = MC = 0.8 MD
-vd_rule = 1
+# 1 = VD = VC / 0.8 everywhere
+# 2 = VD = VC / 0.8 at sea level, MD = MC + 0.05 at cruise
+vd_rule = 2
 
 def atmosphere(h):
     if h <= 11000:
@@ -60,17 +61,12 @@ VF_app = 1.8 * stall_speed(MLW, CLmax_app)
 VF_land = 1.8 * stall_speed(MLW, CLmax_land)
 VF = max(VF_TO, VF_app, VF_land)
 
-print("n_max =", round(n_max, 2))
-print("VC =", round(VC, 1), "m/s")
-print("VF =", round(VF, 1), "m/s (TO", round(VF_TO, 1), ", app", round(VF_app, 1),
-      ", land", round(VF_land, 1), ")")
-print()
 
 def dive_speed(h):
     VD = VC / 0.8
     rho, a = atmosphere(h)
-    if vd_rule == 2:
-        VD = (M_cruise / 0.8) * a * np.sqrt(rho / rho0)
+    if vd_rule == 2 and h == h_cruise:
+        VD = (M_cruise + 0.05) * a * np.sqrt(rho / rho0)
     return VD
 
 def vn_diagram(name, mass, h, filename):
@@ -124,17 +120,13 @@ def vn_diagram(name, mass, h, filename):
     plt.legend(loc="upper left")
     plt.grid(alpha=0.3)
     plt.savefig(filename, dpi=200)
-    if case_number == 0 or name == cases[case_number - 1][0]:
-        plt.show()
+    plt.show()
     plt.close()
 
-    print(name)
-    print("  VS0 =", round(VS0, 1), " VS1 =", round(VS1, 1), " VA =", round(VA, 1),
-          " VD =", round(VD, 1))
 
     points = [["A", VA, n_max],
               ["D", VD, n_max],
-              ["E", VD, 0],
+              ["E", VD, 0.0],
               ["F", VC, n_min],
               ["H", VH, n_min],
               ["Flaps", V_flap_end, n_flaps]]
@@ -150,26 +142,23 @@ cases = [["OEW - sea level", OEW, 0, "vn_oew_sl.png"],
          ["MTOW - cruise", MTOW, h_cruise, "vn_mtow_cruise.png"],
          ["ZFW - cruise", ZFW, h_cruise, "vn_zfw_cruise.png"]]
 
-print("VD per rule [m/s EAS]:")
-for case in cases:
-    rule_used = vd_rule
-    VDs = []
-    for r in [1, 2, 3]:
-        vd_rule = r
-        VDs.append(round(dive_speed(case[2]), 1))
-    vd_rule = rule_used
-    print(" ", case[0].ljust(18), "rule 1:", VDs[0], " rule 2:", VDs[1], " rule 3:", VDs[2])
-print("using rule", vd_rule)
-print()
+case = cases[case_number - 1]
+folder = case[0].replace(" - ", "_").replace(" ", "_")
+folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), folder)
+os.makedirs(folder, exist_ok=True)
 
-f = open("load_cases.csv", "w")
-f.write("case,point,mass [kg],altitude [m],V_EAS [m/s],V_TAS [m/s],n_limit,n_ult\n")
-for case in cases:
-    points = vn_diagram(case[0], case[1], case[2], case[3])
-    rho, a = atmosphere(case[2])
-    for p in points:
-        V_TAS = p[1] / np.sqrt(rho / rho0)
-        f.write(case[0] + "," + p[0] + "," + str(round(case[1], 1)) + "," + str(case[2]) + ","
-                + str(round(p[1], 1)) + "," + str(round(V_TAS, 1)) + ","
-                + str(round(p[2], 2)) + "," + str(round(safety_factor * p[2], 2)) + "\n")
+points = vn_diagram(case[0], case[1], case[2], os.path.join(folder, case[3]))
+rho, a = atmosphere(case[2])
+
+f = open(os.path.join(folder, "load_cases.csv"), "w")
+f.write("point,V_EAS [m/s],V_TAS [m/s],n_limit,n_ult\n")
+print(case[0])
+print("point   V_EAS   V_TAS   n_limit   n_ult")
+for p in points:
+    V_TAS = p[1] / np.sqrt(rho / rho0)
+    print(p[0].ljust(7), str(round(p[1], 1)).ljust(7), str(round(V_TAS, 1)).ljust(7),
+          str(round(p[2], 2)).ljust(9), round(safety_factor * p[2], 2))
+    f.write(p[0] + "," + str(round(p[1], 1)) + "," + str(round(V_TAS, 1)) + ","
+            + str(round(p[2], 2)) + "," + str(round(safety_factor * p[2], 2)) + "\n")
 f.close()
+print("saved in:", folder)
