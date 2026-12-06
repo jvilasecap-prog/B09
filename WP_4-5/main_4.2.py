@@ -53,15 +53,35 @@ def main():
   C_new = B - C
   D_new = B - D
 
-  to = 0.002#Preliminary value that can be changed
-  t = np.array(to*(1-2*(1-taper)*z/b) for z in z_span)
+  #Design 1
+  n_stringers_surface = 4
+  A_stringer = 2*10**(-4)
+  t_upper = 0.005
+  t_sides = 0.004
+  Stringers_list = []
+  #Stringers of the upper surface
+  for i in range(n_stringers_surface):
+    x = float(A_new[0] + i*(B_new[0] - A_new[0])/(n_stringers_surface-1))
+    y = float(A_new[1] + i*(B_new[1] - A_new[1])/(n_stringers_surface-1))
+    Stringer = [x, y, A_stringer]
+    Stringers_list.append(Stringer)
+  #Stringers of the lower surface
+
+  for i in range(n_stringers_surface):
+    x = float(C_new[0] + i*(D_new[0] - C_new[0])/(n_stringers_surface-1))
+    y = float(C_new[1] + i*(D_new[1] - C_new[1])/(n_stringers_surface-1))
+    Stringer = [x, y, A_stringer]
+    Stringers_list.append(Stringer)
+  print(Stringers_list)
   
   #M, T and E G values to test
   T = np.linspace(0, 500, n_stations)
   M = np.linspace(0, -250, n_stations)
   G = 1e9
   E = 2*G
+  #Compute Stringers
 
+  
   Ixx_list = np.zeros(n_stations)
   Iyy_list = np.zeros(n_stations)
 
@@ -74,11 +94,10 @@ def main():
     B = B_new*c_local
     C = C_new*c_local
     D = D_new*c_local
-
-    #Fill in A_array with something
-    A_array = np.array([])
-
-    Lines = gg.get_L_values(A, B, C, D, t, t, t, t)
+    #Scale array of stringers with respect to chord but keep A constnat
+    A_array = [[row[0] * c_local, row[1] * c_local, row[2]] for row in Stringers_list]
+    
+    Lines = gg.get_L_values(A, B, C, D, t_upper, t_sides, t_upper, t_sides)
     Points = gg.get_A_values(A_array)
 
     pos_cen = gg.global_Centroid(Lines, Points)
@@ -121,4 +140,4 @@ def main():
   plt.tight_layout()
   plt.show()
 if __name__ == "__main__":
-    main()
+      main()

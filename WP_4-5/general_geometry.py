@@ -40,10 +40,10 @@ def get_A_values(A_array):
     return [Point(float(x), float(y), float(a)) for x, y, a in A_array]
   
 def global_Centroid(Lines, Points):
-  Qx = sum(Line.x*Line.L*Line.t for Line in Lines) + sum(Point.x*Point.A for Point in Points)
-  Qy = sum(Line.y*Line.L*Line.t for Line in Lines) + sum(Point.y*Point.A for Point in Points)
-  x_cen = Qx/(sum(Line.L*Line.t for Line in Lines) + sum(Point.A for Point in Points))
-  y_cen = Qy/(sum(Line.L*Line.t for Line in Lines) + sum(Point.A for Point in Points))
+  Qx = sum(Line.x*Line.L*Line.t for Line in Lines) + sum(Point.x*Point.area for Point in Points)
+  Qy = sum(Line.y*Line.L*Line.t for Line in Lines) + sum(Point.y*Point.area for Point in Points)
+  x_cen = Qx/(sum(Line.L*Line.t for Line in Lines) + sum(Point.area for Point in Points))
+  y_cen = Qy/(sum(Line.L*Line.t for Line in Lines) + sum(Point.area for Point in Points))
   return np.array([x_cen, y_cen])
  
 def global_I(Lines, Points, x_cen):
