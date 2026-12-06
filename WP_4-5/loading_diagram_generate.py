@@ -4,6 +4,7 @@ Main file for running strength-limited design simulations
 
 from scipy import integrate as ig
 from scipy import interpolate as ip
+from pathlib import Path
 from matplotlib import pyplot as plt
 from pathlib import Path
 import random as rd
@@ -11,6 +12,7 @@ import numpy as np
 
 
 import aerodynamic_loads as aero
+import v_n_diagram as vn
 
 # technical constants
 EPSILON = 1e-9
@@ -176,7 +178,7 @@ def internal_any(
 
 if __name__ == "__main__":
 
-    fig, ((shear, moment), (torque, loadax)) = plt.subplots(2, 2)
+    fig, ((shear, moment) , (torque, _)) = plt.subplots(2, 2)
 
     # Trial loadings taken from the Statics coursebook assignment 7-78
     # force_a = (0., -10.)
@@ -187,54 +189,111 @@ if __name__ == "__main__":
 
     # define loadings
 
-    spanwise_stations = np.linspace(0, WING_SPAN / 2, PRECISION)
+    # generating desired CL and lift
+    cricital_load_cases = vn.find_load_cases()
+    critical_torques = []
+    critical_moments = []
 
-    fuel_weight = np.column_stack(
-        (spanwise_stations, fuel_weight_distribution(spanwise_stations))
-    )
+    for case in cricital_load_cases:
+        case_params = case[:3]
+        CL_req = case[2]
 
-    wing_weight = np.column_stack(
-        (spanwise_stations, wing_weight_distribution(spanwise_stations))
-    )
+        spanwise_stations = np.linspace(0, WING_SPAN / 2, PRECISION)
 
-    lift_distr = -np.column_stack((-spanwise_stations, aero.normal_force(spanwise_stations)))
+        if(case[4] == WING_MTOM):
+            fuel_weight = np.column_stack(
+                (spanwise_stations, fuel_weight_distribution(spanwise_stations))
+            )
+        else:
+             fuel_weight = np.column_stack((0,0))
 
-    torque_pitch_distr = -np.column_stack(
-        (-spanwise_stations, aero.pitching_moment(spanwise_stations))
-    )
+        wing_weight = np.column_stack(
+            (spanwise_stations, wing_weight_distribution(spanwise_stations))
+        )
 
-    torque_lift_distr = get_torsion_from_lift(lift_distr)
+        lift_distr = np.column_stack((spanwise_stations, -aero.normal_force(spanwise_stations, *case_params)))
 
-    # calculate internal forces
-    shear_loading = internal_any(
-        fuel_weight=fuel_weight,
-        wing_weight=wing_weight,
-        lift=lift_distr,
-    )
-    moment_loading = internal_any(
-        moment_shear=np.column_stack(
-            (shear_loading[:, 0], -shear_loading[:, 1])
-        )  # this argument relates the shear loading to the moment, should not be changed
-    )
-    torque_loading = internal_any(
-        torque_pitch_distr=torque_pitch_distr,
-        torque_lift_distr=torque_lift_distr,
-    )
+        torque_pitch_distr = -np.column_stack(
+            (-spanwise_stations, aero.pitching_moment(spanwise_stations, *case_params))
+        )
 
-    # draw internal forces
-    shear.plot(shear_loading[:, 0], shear_loading[:, 1])
-    moment.plot(moment_loading[:, 0], moment_loading[:, 1])
-    torque.plot(torque_loading[:, 0], torque_loading[:, 1])
+        torque_lift_distr = get_torsion_from_lift(lift_distr)
 
-    # format and show the graphs
-    for ax in (shear, moment, torque, loadax):
-        ax.set_xlabel("z")
-        ax.spines["bottom"].set_position("zero")
-        ax.spines["bottom"].set_position(("data", 0))
-        ax.xaxis.set_ticks_position("bottom")
-        ax.xaxis.set_label_position("bottom")
+        # calculate internal forces
+        shear_loading = internal_any(
+            fuel_weight=fuel_weight,
+            wing_weight=wing_weight,
+            lift=lift_distr,
+        )
+        moment_loading = internal_any(
+            moment_shear=np.column_stack(
+                (shear_loading[:, 0], -shear_loading[:, 1])
+            )  # this argument relates the shear loading to the moment, should not be changed
+        )
+        torque_loading = internal_any(
+            torque_pitch_distr=torque_pitch_distr,
+            torque_lift_distr=torque_lift_distr,
+        )
 
-    shear.set_ylabel("internal shear force")
-    moment.set_ylabel("interal bending moment")
-    torque.set_ylabel("internal twisting moment")
-    plt.show()
+        fig, ((shear, moment), (torque, loadax)) = plt.subplots(2, 2, figsize=(12, 7))
+        loadax.set_visible(False)
+
+        fig.suptitle(
+            f"Wing Spanwise NVM Diagram (n = 3, V = {aero.V:.1f} m/s, CL = {case_params[2]:.3f})",
+            fontsize=13,
+            fontweight="bold",
+        )
+
+        # Convert N -> kN and Nm -> kNm for cleaner tick labels
+        shear.plot(shear_loading[:, 0], shear_loading[:, 1] / 1e3, linewidth=2, color="tab:blue")
+        moment.plot(moment_loading[:, 0], moment_loading[:, 1] / 1e3, linewidth=2, color="tab:orange")
+        torque.plot(torque_loading[:, 0], torque_loading[:, 1] / 1e3, linewidth=2, color="tab:green")
+
+        labels = [
+            (shear, "Internal shear force V [kN]"),
+            (moment, "Internal bending moment M [kNm]"),
+            (torque, "Internal twisting moment T [kNm]"),
+        ]
+
+        for ax, ylabel in labels:
+            ax.axhline(0, color="black", linewidth=0.8, linestyle="--", alpha=0.5)
+            ax.axvline(TANK_END, color="gray", linewidth=0.9, linestyle=":", label="Tank end")
+            ax.set_xlabel("Spanwise position z [m]")
+            ax.set_ylabel(ylabel)
+            ax.set_xlim(0, WING_SPAN / 2)
+            ax.grid(True, linestyle=":", alpha=0.5)
+            ax.spines["top"].set_visible(False)
+            ax.spines["right"].set_visible(False)
+
+        shear.legend(loc="lower right", frameon=True)
+        fig.tight_layout(rect=[0, 0, 1, 0.95])
+        plt.show()
+
+        critical_moments.append(list(map(lambda x: float(x), list(moment_loading[:, 1]))))
+        critical_torques.append(list(map(lambda x: float(x), list(torque_loading[:, 1]))))
+
+
+    # otuput into a txt file
+
+    output_lines = []
+    for idx, (case, moments_vals, torques_vals) in enumerate(
+        zip(cricital_load_cases, critical_moments, critical_torques), start=1
+    ):
+        # Format the case tuple/parameters cleanly for the header
+        cases_labels = [    
+            ["ZFW", "VA", 2.97],
+            ["ZFW", "VD", 2.97],
+            ["MTOM", "VH", -1], 
+            ["MTOM", "VF", -1],
+        ]
+        formatted_torques = [round(val, 4) for val in torques_vals]
+        formatted_moments = [round(val, 4) for val in moments_vals]
+
+        output_lines.append(f"CASE {idx}: (m = {cases_labels[idx-1][0]}, V = {cases_labels[idx-1][1]}, n = {cases_labels[idx-1][2]})")
+        output_lines.append("")
+        output_lines.append(f"torques = {formatted_torques}")
+        output_lines.append(f"moments = {formatted_moments}")
+        output_lines.append("")
+
+    output_path = Path("critical_loads_output.txt")
+    output_path.write_text("\n".join(output_lines), encoding="utf-8")

@@ -1,9 +1,12 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import aerodynamic_loads as aero
+from scipy.integrate import simpson
 
 OEW = 4628.68
 MPW = 1010.0
 MTOW = 7990.18
+ZFW = OEW + MPW
 MLW = 0.85 * MTOW
 S = 26.65
 
@@ -16,8 +19,8 @@ M_cruise = 0.68
 h_cruise = 41000
 h_cruise = h_cruise * 0.3048 #convert to meters
 
-g = 9.80665
-rho0 = 1.225
+G = 9.80665
+RHO0 = 1.225
 
 n_min = -1.0
 n_flaps = 2.0
@@ -37,13 +40,13 @@ def atmosphere(h):
         p = 101325 * (T / 288.15) ** 5.2559
     else:
         T = 216.65
-        p = 22632 * np.exp(-g * (h - 11000) / (287.05 * T))
+        p = 22632 * np.exp(-G * (h - 11000) / (287.05 * T))
     rho = p / (287.05 * T)
     a = np.sqrt(1.4 * 287.05 * T)
     return rho, a
 
-def stall_speed(mass, CLmax):
-    return np.sqrt(2 * mass * g / (rho0 * S * CLmax))
+def stall_speed(mass, CLmax, rho=RHO0):
+    return np.sqrt(2 * mass * G / (rho * S * CLmax))
 
 W_lb = MTOW / 0.454
 n_max = 2.1 + 24000 / (W_lb + 10000)
@@ -53,7 +56,7 @@ if n_max > 3.8:
     n_max = 3.8
 
 rho_cr, a_cr = atmosphere(h_cruise)
-VC = M_cruise * a_cr * np.sqrt(rho_cr / rho0)
+VC = M_cruise * a_cr * np.sqrt(rho_cr / RHO0)
 
 VF_TO = 1.6 * stall_speed(MTOW, CLmax_TO)
 VF_app = 1.8 * stall_speed(MLW, CLmax_app)
@@ -70,7 +73,7 @@ def dive_speed(h):
     VD = VC / 0.8
     rho, a = atmosphere(h)
     if vd_rule == 2:
-        VD = (M_cruise / 0.8) * a * np.sqrt(rho / rho0)
+        VD = (M_cruise / 0.8) * a * np.sqrt(rho / RHO0)
     return VD
 
 def vn_diagram(name, mass, h, filename):
@@ -141,35 +144,108 @@ def vn_diagram(name, mass, h, filename):
     return points
 
 
-ZFW = OEW + MPW
 
-cases = [["OEW - sea level", OEW, 0, "vn_oew_sl.png"],
-         ["MTOW - sea level", MTOW, 0, "vn_mtow_sl.png"],
-         ["ZFW - sea level", ZFW, 0, "vn_zfw_sl.png"],
-         ["OEW - cruise", OEW, h_cruise, "vn_oew_cruise.png"],
-         ["MTOW - cruise", MTOW, h_cruise, "vn_mtow_cruise.png"],
-         ["ZFW - cruise", ZFW, h_cruise, "vn_zfw_cruise.png"]]
+# ------------- finding max loading ---------------
 
-print("VD per rule [m/s EAS]:")
-for case in cases:
-    rule_used = vd_rule
-    VDs = []
-    for r in [1, 2, 3]:
-        vd_rule = r
-        VDs.append(round(dive_speed(case[2]), 1))
-    vd_rule = rule_used
-    print(" ", case[0].ljust(18), "rule 1:", VDs[0], " rule 2:", VDs[1], " rule 3:", VDs[2])
-print("using rule", vd_rule)
-print()
+def find_load_cases():
+    # load cases needed 
+    #
+    # + ---> top 2 corners
+    # ZFW, VA, n_max, rho_0
+    # ZFW, VD, n_max, rho_0
+    #
+    # - ---> bottom 2 corners
+    # MTOM, VH, n_min, rho_0
+    # MTOM, VF, n_min, rho_0
+    #
+    # NOTE: the rho is chosen as rho_0 as the velocities are 
+    # equivalent airspeeds, hence the dynamic pressure assumes 
+    # rho = rho_SL
 
-f = open("load_cases.csv", "w")
-f.write("case,point,mass [kg],altitude [m],V_EAS [m/s],V_TAS [m/s],n_limit,n_ult\n")
-for case in cases:
-    points = vn_diagram(case[0], case[1], case[2], case[3])
-    rho, a = atmosphere(case[2])
-    for p in points:
-        V_TAS = p[1] / np.sqrt(rho / rho0)
-        f.write(case[0] + "," + p[0] + "," + str(round(case[1], 1)) + "," + str(case[2]) + ","
-                + str(round(p[1], 1)) + "," + str(round(V_TAS, 1)) + ","
-                + str(round(p[2], 2)) + "," + str(round(safety_factor * p[2], 2)) + "\n")
-f.close()
+
+    VS1 = stall_speed(MTOW, CLmax_clean, rho_cr)
+    VS0_land = stall_speed(MTOW, CLmax_land)
+    VS0_take_off = stall_speed(0.85*MTOW, CLmax_TO)
+    VS0_approach = stall_speed(0.85*MTOW, CLmax_app)
+    
+    VA = VS1 * np.sqrt(n_max)
+    VD = dive_speed(0) # should be the same at cruise alt according to diagrams
+    VH = VS1 * np.sqrt(-n_min)
+    VF = VC
+
+    ZFW = OEW + MPW
+
+    V = [VA, VD, VH, VF]
+    M = [ZFW, ZFW, MTOW, MTOW]
+    n = [n_max, n_max, n_min, n_min] 
+
+    CL_req_arr = []
+    for i in range(len(V)):
+        CL_req = (2*M[i]*n[i]*G)/(RHO0*V[i]**2*S)
+        CL_req_arr.append(CL_req)
+
+    out = [[RHO0, V[i], CL_req_arr[i], n[i], M[i]] for i in range(len(V))]
+    return out
+
+
+if __name__ == "__main__":
+    # --------- create v-n diagrams --------------
+
+    # cases = [["OEW - sea level", OEW, 0, "vn_oew_sl.png"],
+    #          ["MTOW - sea level", MTOW, 0, "vn_mtow_sl.png"],
+    #          ["ZFW - sea level", ZFW, 0, "vn_zfw_sl.png"],
+    #          ["OEW - cruise", OEW, h_cruise, "vn_oew_cruise.png"],
+    #          ["MTOW - cruise", MTOW, h_cruise, "vn_mtow_cruise.png"],
+    #          ["ZFW - cruise", ZFW, h_cruise, "vn_zfw_cruise.png"]]
+
+    # print("VD per rule [m/s EAS]:")
+    # for case in cases:
+    #     rule_used = vd_rule
+    #     VDs = []
+    #     for r in [1, 2, 3]:
+    #         vd_rule = r
+    #         VDs.append(round(dive_speed(case[2]), 1))
+    #     vd_rule = rule_used
+    #     print(" ", case[0].ljust(18), "rule 1:", VDs[0], " rule 2:", VDs[1], " rule 3:", VDs[2])
+    # print("using rule", vd_rule)
+    # print()
+
+    # f = open("load_cases.csv", "w")
+    # f.write("case,point,mass [kg],altitude [m],V_EAS [m/s],V_TAS [m/s],n_limit,n_ult\n")
+    # for case in cases:
+    #     points = vn_diagram(case[0], case[1], case[2], case[3])
+    #     rho, a = atmosphere(case[2])
+    #     for p in points:
+    #         V_TAS = p[1] / np.sqrt(rho / rho0)
+    #         f.write(case[0] + "," + p[0] + "," + str(round(case[1], 1)) + "," + str(case[2]) + ","
+    #                 + str(round(p[1], 1)) + "," + str(round(V_TAS, 1)) + ","
+    #                 + str(round(p[2], 2)) + "," + str(round(safety_factor * p[2], 2)) + "\n")
+    # f.close()
+
+    # --------- test critical loading cases for lift --------------
+    cases = find_load_cases()
+
+
+
+    for case in cases:
+        half_span = 8.55
+        y_check = np.linspace(0.0, half_span, 2000)
+
+        L_integrated = 2 * simpson(
+            aero.lift(y_check, *case[:3]), x=y_check
+        )
+
+        n = case[3]
+        M = case[4]
+
+        L_required = M * G * n 
+        lift_error_pct = 100 * (L_integrated - L_required) / L_required
+
+        print("\nWhole-wing lift validation")
+        print(f"rho = {case[0]}; V = {float(case[1])}; CL = {float(case[2])}")
+        print(f"Required lift = {L_required:.2f} N")
+        print(f"Integrated lift = {L_integrated:.2f} N")
+        print(f"Difference = {lift_error_pct:.2f}%")
+        print("Note: check the lift mismatch before using final loads.")
+
+        plt.show()

@@ -164,6 +164,7 @@ def pitching_moment(y_pos, rho=RHO, V=V, CL_target=required_cl(N, MTOM*G, RHO, V
 # Distributed force normal to the wing chord [N/m]
 def normal_force(y_pos, rho=RHO, V=V, CL_target=required_cl(N, MTOM*G, RHO, V, S)):
     alpha_rad = np.deg2rad(alpha_deg(CL_target))
+    print(alpha_deg(CL_target))
     return (
         lift(y_pos, rho, V, CL_target) * np.cos(alpha_rad)
         + drag(y_pos, rho, V, CL_target) * np.sin(alpha_rad)
