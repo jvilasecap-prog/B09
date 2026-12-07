@@ -30,7 +30,7 @@ WING_SPAN = 17.12222083  # m
 WING_AREA = 26.6518587498352  # m^2
 WING_MTOM = 7990.18
 MAC_LEN = 1.651865461  # m
-TANK_END = 3  # m (spanwise location of the outboard fuel tank wall)
+TANK_END = 6.42  # m (spanwise location of the outboard fuel tank wall)
 ROOT_CHORD = 2 * WING_AREA / (WING_SPAN * (1 + TAPER_RATIO))  # m
 
 
@@ -178,7 +178,7 @@ def internal_any(
 
 if __name__ == "__main__":
 
-    fig, ((shear, moment) , (torque, _)) = plt.subplots(2, 2)
+    # fig, ((shear, moment, torque)) = plt.subplots(1, 3)
 
     # Trial loadings taken from the Statics coursebook assignment 7-78
     # force_a = (0., -10.)
@@ -200,12 +200,14 @@ if __name__ == "__main__":
 
         spanwise_stations = np.linspace(0, WING_SPAN / 2, PRECISION)
 
-        if(case[4] == WING_MTOM):
+        if np.isclose(case[4], WING_MTOM, rtol=1e-4):
             fuel_weight = np.column_stack(
                 (spanwise_stations, fuel_weight_distribution(spanwise_stations))
             )
         else:
-             fuel_weight = np.column_stack((0,0))
+            fuel_weight = np.column_stack(
+                (spanwise_stations, np.zeros_like(spanwise_stations))
+            )
 
         wing_weight = np.column_stack(
             (spanwise_stations, wing_weight_distribution(spanwise_stations))
@@ -213,8 +215,8 @@ if __name__ == "__main__":
 
         lift_distr = np.column_stack((spanwise_stations, -aero.normal_force(spanwise_stations, *case_params)))
 
-        torque_pitch_distr = -np.column_stack(
-            (-spanwise_stations, aero.pitching_moment(spanwise_stations, *case_params))
+        torque_pitch_distr = np.column_stack(
+            (spanwise_stations, -aero.pitching_moment(spanwise_stations, *case_params))
         )
 
         torque_lift_distr = get_torsion_from_lift(lift_distr)
@@ -235,14 +237,16 @@ if __name__ == "__main__":
             torque_lift_distr=torque_lift_distr,
         )
 
-        fig, ((shear, moment), (torque, loadax)) = plt.subplots(2, 2, figsize=(12, 7))
-        loadax.set_visible(False)
+        critical_moments.append(list(map(lambda x: float(x), list(moment_loading[:, 1]))))
+        critical_torques.append(list(map(lambda x: float(x), list(torque_loading[:, 1]))))
 
-        fig.suptitle(
-            f"Wing Spanwise NVM Diagram (n = 3, V = {aero.V:.1f} m/s, CL = {case_params[2]:.3f})",
-            fontsize=13,
-            fontweight="bold",
-        )
+        fig, ((shear, moment, torque)) = plt.subplots(1, 3, figsize=(16/1.5, 6/1.5))
+
+        # fig.suptitle(
+        #     f"Wing Spanwise NVM Diagram (n = {case[3]:.1f}, V = {case[1]:.1f} m/s, CL = {case[2]:.3f})",
+        #     fontsize=13,
+        #     fontweight="bold",
+        # )
 
         # Convert N -> kN and Nm -> kNm for cleaner tick labels
         shear.plot(shear_loading[:, 0], shear_loading[:, 1] / 1e3, linewidth=2, color="tab:blue")
@@ -269,8 +273,6 @@ if __name__ == "__main__":
         fig.tight_layout(rect=[0, 0, 1, 0.95])
         plt.show()
 
-        critical_moments.append(list(map(lambda x: float(x), list(moment_loading[:, 1]))))
-        critical_torques.append(list(map(lambda x: float(x), list(torque_loading[:, 1]))))
 
 
     # otuput into a txt file

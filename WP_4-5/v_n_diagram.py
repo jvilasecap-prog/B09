@@ -162,18 +162,16 @@ def find_load_cases():
     # equivalent airspeeds, hence the dynamic pressure assumes 
     # rho = rho_SL
 
+    ZFW = OEW + MPW
 
-    VS1 = stall_speed(MTOW, CLmax_clean, rho_cr)
-    VS0_land = stall_speed(MTOW, CLmax_land)
-    VS0_take_off = stall_speed(0.85*MTOW, CLmax_TO)
-    VS0_approach = stall_speed(0.85*MTOW, CLmax_app)
-    
-    VA = VS1 * np.sqrt(n_max)
+    VS1_ZFW = stall_speed(ZFW, CLmax_clean, RHO0)    
+    VA = VS1_ZFW * np.sqrt(n_max)
     VD = dive_speed(0) # should be the same at cruise alt according to diagrams
-    VH = VS1 * np.sqrt(-n_min)
+
+    VS1_MTOM = stall_speed(MTOW, CLmax_clean, RHO0)    
+    VH = VS1_MTOM * np.sqrt(-n_min)
     VF = VC
 
-    ZFW = OEW + MPW
 
     V = [VA, VD, VH, VF]
     M = [ZFW, ZFW, MTOW, MTOW]
