@@ -252,7 +252,7 @@ def get_wing_graph(wing, diff=0):
 
     # 5 - plot and print everything
 
-    plot_matching_diagram(x, y, design_point, landing_length_W_S, minimum_speed_W_S)
+    # plot_matching_diagram(x, y, design_point, landing_length_W_S, minimum_speed_W_S)
 
     output = [design_point, S, b, T]
 
