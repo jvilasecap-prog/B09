@@ -1,10 +1,12 @@
 import numpy as np
 import matplotlib.pyplot as plt
-import os
+import aerodynamic_loads as aero
+from scipy.integrate import simpson
 
 OEW = 4628.68
 MPW = 1010.0
 MTOW = 7990.18
+ZFW = OEW + MPW
 MLW = 0.85 * MTOW
 S = 26.65
 
@@ -17,8 +19,8 @@ M_cruise = 0.68
 h_cruise = 41000
 h_cruise = h_cruise * 0.3048 #convert to meters
 
-g = 9.80665
-rho0 = 1.225
+G = 9.80665
+RHO0 = 1.225
 
 n_min = -1.0
 n_flaps = 2.0
@@ -26,11 +28,11 @@ safety_factor = 1.5
 
 # 1 = OEW sea level, 2 = MTOW sea level, 3 = ZFW sea level
 # 4 = OEW cruise,    5 = MTOW cruise,    6 = ZFW cruise
-case_number = 6
+# 0 = all six, one after the other
+case_number = 2
 
-# 1 = VD = VC / 0.8 everywhere
-# 2 = VD = VC / 0.8 at sea level, MD = MC + 0.05 at cruise
-vd_rule = 2
+# 1 = VC = 0.8 VD, 2 = MC = 0.8 MD
+vd_rule = 1
 
 def atmosphere(h):
     if h <= 11000:
@@ -38,13 +40,13 @@ def atmosphere(h):
         p = 101325 * (T / 288.15) ** 5.2559
     else:
         T = 216.65
-        p = 22632 * np.exp(-g * (h - 11000) / (287.05 * T))
+        p = 22632 * np.exp(-G * (h - 11000) / (287.05 * T))
     rho = p / (287.05 * T)
     a = np.sqrt(1.4 * 287.05 * T)
     return rho, a
 
-def stall_speed(mass, CLmax):
-    return np.sqrt(2 * mass * g / (rho0 * S * CLmax))
+def stall_speed(mass, CLmax, rho=RHO0):
+    return np.sqrt(2 * mass * G / (rho * S * CLmax))
 
 W_lb = MTOW / 0.454
 n_max = 2.1 + 24000 / (W_lb + 10000)
@@ -54,19 +56,24 @@ if n_max > 3.8:
     n_max = 3.8
 
 rho_cr, a_cr = atmosphere(h_cruise)
-VC = M_cruise * a_cr * np.sqrt(rho_cr / rho0)
+VC = M_cruise * a_cr * np.sqrt(rho_cr / RHO0)
 
 VF_TO = 1.6 * stall_speed(MTOW, CLmax_TO)
 VF_app = 1.8 * stall_speed(MLW, CLmax_app)
 VF_land = 1.8 * stall_speed(MLW, CLmax_land)
 VF = max(VF_TO, VF_app, VF_land)
 
+print("n_max =", round(n_max, 2))
+print("VC =", round(VC, 1), "m/s")
+print("VF =", round(VF, 1), "m/s (TO", round(VF_TO, 1), ", app", round(VF_app, 1),
+      ", land", round(VF_land, 1), ")")
+print()
 
 def dive_speed(h):
     VD = VC / 0.8
     rho, a = atmosphere(h)
-    if vd_rule == 2 and h == h_cruise:
-        VD = (M_cruise + 0.05) * a * np.sqrt(rho / rho0)
+    if vd_rule == 2:
+        VD = (M_cruise / 0.8) * a * np.sqrt(rho / RHO0)
     return VD
 
 def vn_diagram(name, mass, h, filename):
@@ -120,34 +127,41 @@ def vn_diagram(name, mass, h, filename):
     plt.legend(loc="upper left")
     plt.grid(alpha=0.3)
     plt.savefig(filename, dpi=200)
-    plt.show()
+    if case_number == 0 or name == cases[case_number - 1][0]:
+        plt.show()
     plt.close()
 
+    print(name)
+    print("  VS0 =", round(VS0, 1), " VS1 =", round(VS1, 1), " VA =", round(VA, 1),
+          " VD =", round(VD, 1))
 
     points = [["A", VA, n_max],
               ["D", VD, n_max],
-              ["E", VD, 0.0],
+              ["E", VD, 0],
               ["F", VC, n_min],
               ["H", VH, n_min],
               ["Flaps", V_flap_end, n_flaps]]
     return points
 
 
-ZFW = OEW + MPW
 
-cases = [["OEW - sea level", OEW, 0, "vn_oew_sl.png"],
-         ["MTOW - sea level", MTOW, 0, "vn_mtow_sl.png"],
-         ["ZFW - sea level", ZFW, 0, "vn_zfw_sl.png"],
-         ["OEW - cruise", OEW, h_cruise, "vn_oew_cruise.png"],
-         ["MTOW - cruise", MTOW, h_cruise, "vn_mtow_cruise.png"],
-         ["ZFW - cruise", ZFW, h_cruise, "vn_zfw_cruise.png"]]
+# ------------- finding max loading ---------------
 
-case = cases[case_number - 1]
-folder = case[0].replace(" - ", "_").replace(" ", "_")
-folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), folder)
-os.makedirs(folder, exist_ok=True)
+def find_load_cases():
+    # load cases needed 
+    #
+    # + ---> top 2 corners
+    # ZFW, VA, n_max, rho_0
+    # ZFW, VD, n_max, rho_0
+    #
+    # - ---> bottom 2 corners
+    # MTOM, VH, n_min, rho_0
+    # MTOM, VF, n_min, rho_0
+    #
+    # NOTE: the rho is chosen as rho_0 as the velocities are 
+    # equivalent airspeeds, hence the dynamic pressure assumes 
+    # rho = rho_SL
 
-<<<<<<< HEAD
     ZFW = OEW + MPW
 
     VS1_ZFW = stall_speed(ZFW, CLmax_clean, RHO0)    
@@ -233,20 +247,3 @@ if __name__ == "__main__":
         print("Note: check the lift mismatch before using final loads.")
 
         plt.show()
-=======
-points = vn_diagram(case[0], case[1], case[2], os.path.join(folder, case[3]))
-rho, a = atmosphere(case[2])
-
-f = open(os.path.join(folder, "load_cases.csv"), "w")
-f.write("point,V_EAS [m/s],V_TAS [m/s],n_limit,n_ult\n")
-print(case[0])
-print("point   V_EAS   V_TAS   n_limit   n_ult")
-for p in points:
-    V_TAS = p[1] / np.sqrt(rho / rho0)
-    print(p[0].ljust(7), str(round(p[1], 1)).ljust(7), str(round(V_TAS, 1)).ljust(7),
-          str(round(p[2], 2)).ljust(9), round(safety_factor * p[2], 2))
-    f.write(p[0] + "," + str(round(p[1], 1)) + "," + str(round(V_TAS, 1)) + ","
-            + str(round(p[2], 2)) + "," + str(round(safety_factor * p[2], 2)) + "\n")
-f.close()
-print("saved in:", folder)
->>>>>>> d3a40a96c2b554cfa09781768b1e8107fc41a066
