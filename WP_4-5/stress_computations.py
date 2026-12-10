@@ -32,17 +32,17 @@ def get_normalstress(M, y, I_xx):
 #     return pos
 
 def get_shearstress(V, T, A, B ,C, D, t_BC, t_DA, k):
-    shear_torsion = T/(2*gg.area(A, B, C, D))
+    shear_torsion = T/(2*gg.get_Area(A, B, C, D))
     stress_shear = V/((A[1]-D[1])*t_DA + (B[1]-C[1])*t_BC)
     #Positivie torsion will give a counterclockwise stress distribution
     #Positive shear is pointing down
     #The sign convention for the shear stress is negative if pointing up positive if pointing down
     
-    stress_DA = shear_torsion/t_DA + stress_shear 
-    stress_BC = -shear_torsion/t_BC + stress_shear
+    stress_DA = shear_torsion/t_DA + k*stress_shear 
+    stress_BC = -shear_torsion/t_BC + k*stress_shear
 
     #Return shear stress multiplied by a constant
-    return stress_DA*k, stress_BC*k    
+    return stress_DA, stress_BC
 
     # A = np.array([1.0, 2.0])
     # B = np.array([5.0, 10.0])
