@@ -53,3 +53,4 @@ class Point:
     def Iyy(self, D_CEN):
         I_yy = self.area * (abs(self.x-D_CEN[0])) ** 2
         return I_yy
+
