@@ -1,12 +1,13 @@
 import numpy as np
 from scipy.interpolate import interp1d
 
+
+
 def find_ks():
     x_clamped = [1,1.3,2,2.25,3,4,5]
     y_clamped = [15,12,10.3,10,9.8,9.6,9.6]
     x_hinged = [1,1.5,2,2.5,3,4,5]
     y_hinged = [9.6,7,6.3,6,5.75,5.6,5.4]
-
 
 def find_ks(a_b_ratio, edge_type="hinged", kind="cubic", clamp_to_range=True):
     x_clamped = np.array([1.0, 1.3, 2.0, 2.25, 3.0, 4.0, 5.0], dtype=float)
@@ -87,4 +88,5 @@ def find_kc(a_b_ratio, loading_edge_type="hinged", kind="cubic", clamp_to_range=
     return result
 
 def skin_buckling():
+    
     return
