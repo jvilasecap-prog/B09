@@ -69,6 +69,7 @@ class Stringer:
         self.t = t # m
         self.base_theta = base_theta
         self.orientation = orientation
+        self.area = l_web*t + l_base*t - t**2
 
         # define line elements for different parts of the stringer 
         d_1 = (l_base - t)/2 
@@ -90,15 +91,13 @@ class Stringer:
     def centroid(self):
         superposition_array = [1, 1, -1]
         D_CEN = [0,0]
-        Total_area = 0
-        i=0
+        i = 0
         for element in self.elements:
             D_CEN[0] += element.x * element.L * element.t * superposition_array[i]
             D_CEN[1] += element.y * element.L * element.t * superposition_array[i]
-            Total_area += element.L * element.t * superposition_array[i]
-            i+=1
-        D_CEN[0] /= Total_area
-        D_CEN[1] /= Total_area
+            i += 1
+        D_CEN[0] /= self.area
+        D_CEN[1] /= self.area
         return D_CEN
     def Ixx(self):
         D_CEN = self.centroid()
