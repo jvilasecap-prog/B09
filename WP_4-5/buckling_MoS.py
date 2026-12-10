@@ -87,3 +87,4 @@ def find_kc(a_b_ratio, loading_edge_type="hinged", kind="cubic", clamp_to_range=
     return result
 
 def skin_buckling():
+    return
