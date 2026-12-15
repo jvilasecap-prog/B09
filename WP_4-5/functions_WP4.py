@@ -1,19 +1,26 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import scipy as sp
+import os
 
 import geometry_properties as gp
 import general_geometry as gg
 
-import numpy as np
+# setting up path for ms313.dat
+
+script_dir = os.path.dirname(os.path.abspath(__file__))
+file_path = os.path.join(script_dir, 'ms313.dat')
+
+# functions
+
 def geometry_definition(n_stations):
-    filename = 'ms313.dat'
-    with open(filename) as f:
+    with open(file_path) as f:
         title = f.readline().strip()
         n_upper, n_lower = (int(float(v)) for v in f.readline().split())
 
+
     # loadtxt skips the blank lines automatically
-    data = np.loadtxt(filename, skiprows=2)   # shape (90, 2)
+    data = np.loadtxt(file_path, skiprows=2)   # shape (90, 2)
 
     upper = data[:n_upper]                    # x, y of the upper surface
     lower = data[n_upper:n_upper + n_lower]   # x, y of the lower surface

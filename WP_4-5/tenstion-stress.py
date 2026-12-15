@@ -2,7 +2,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import scipy as sp
 import airfoil_computation as ac
-import main_4_2 as m42
+import main_42 as m42
 import os
 
 # defining constants
