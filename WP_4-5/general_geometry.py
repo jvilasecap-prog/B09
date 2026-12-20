@@ -59,7 +59,15 @@ def get_Area(A, B, C, D):
   area += (C[1] + D[1])*(C[0] - D[0])  
   area += (D[1] + A[1])*(D[0] - A[0])
   return 0.5 * area
-  
+
+def get_Area_array(A, B, C, D):
+  area = 0
+  area += (A[:,1] + B[:,1])*(A[:,0] - B[:,0])
+  area += (B[:,1] + C[:,1])*(B[:,0] - C[:,0])
+  area += (C[:,1] + D[:,1])*(C[:,0] - D[:,0])  
+  area += (D[:,1] + A[:,1])*(D[:,0] - A[:,0])
+  return 0.5 * area
+
 def global_J(Lines, A, B, C, D):
   Area = get_Area(A, B, C, D)
   lineintegral = sum(line.L/ line.t for line in Lines)

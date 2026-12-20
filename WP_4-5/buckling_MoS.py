@@ -82,7 +82,7 @@ def find_kc(a_b_ratio, loading_edge_type="hinged", kind="cubic", clamp_to_range=
 
 
 def skin_buckling(E, length, width, t, v, loading_edge_type="clamped"):
-    k_c = find_kc(width/length, loading_edge_type)
+    k_c = find_kc(length/width, loading_edge_type)
     return (np.pi**2 * k_c * E)/(12 * (1 - v**2)) * (t/width)**2
 
 def shear_buckling(E, length, width, t, v, edge_type="clamped"):

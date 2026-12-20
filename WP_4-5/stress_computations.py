@@ -1,39 +1,25 @@
 import numpy as np
 
 import general_geometry as gg
-from geometry_properties import Line
+from geometry_properties import Stringer
 import scipy as sp
+import functions_WP5 as um
+import buckling_MoS as bm
 
-def get_normalstress(M, y, I_xx):
-    normal_stress = M*y/I_xx
-    return normal_stress
-
-#Since the structure is idealized the I_x won't be exactly the same
-#In theory I_xx has to be recomputed but if there are many elements it may not be necessary
-
-# def idealize_structure(A, B, C, D, n_elements):
-#     n_sub = n_elements//4
-#     n_elements = n_sub*4
-
-#     Bi = np.zeros(n_elements)
-#     pos = np.zeros((n_elements, 2))
-#     #Start idealization at point A and end just before point A
-#     t_values = np.linspace(0.0, 1.0, n_sub, endpoint=False)[:, None]
-#     pos[0:n_sub] = A + t_values * (B - A)
-#     pos[n_sub:2*n_sub] = B + t_values * (C - B)
-#     pos[2*n_sub:3*n_sub] = C + t_values * (D - C)
-#     pos[3*n_sub:4*n_sub] = D + t_values * (A - D)
-    
-#     L[:] = 
-#     #Each element makes an apportion to the next element and to the its own
-#     Bi[:] = pos[:]
-    
-    
-#     return pos
-
-def get_shearstress(V, T, A, B ,C, D, t_BC, t_DA, k):
-    shear_torsion = T/(2*gg.get_Area(A, B, C, D))
-    stress_shear = V/((A[1]-D[1])*t_DA + (B[1]-C[1])*t_BC)
+def get_normalstress(M, I_xx, A, B, C, D, pos_cen_list):
+    y_A = A[:,1]-pos_cen_list[:,1]
+    y_B = B[:,1]-pos_cen_list[:,1]
+    y_C = C[:,1]-pos_cen_list[:,1]
+    y_D = D[:,1]-pos_cen_list[:,1]
+    sigma_A = M*y_A/I_xx
+    sigma_B = M*y_B/I_xx
+    sigma_C = M*y_C/I_xx
+    sigma_D = M*y_D/I_xx
+    return sigma_A,sigma_B,sigma_C,sigma_D
+def get_max_shearstress(V, T, A, B ,C, D, t_BC, t_DA, k):
+    #t is an array
+    shear_torsion = T/(2*gg.get_Area_array(A, B, C, D))
+    stress_shear = V/((A[:,1]-D[:,1])*t_DA + (B[:,1]-C[:,1])*t_BC)
     #Positivie torsion will give a counterclockwise stress distribution
     #Positive shear is pointing down
     #The sign convention for the shear stress is negative if pointing up positive if pointing down
@@ -41,13 +27,57 @@ def get_shearstress(V, T, A, B ,C, D, t_BC, t_DA, k):
     stress_DA = shear_torsion/t_DA + k*stress_shear 
     stress_BC = -shear_torsion/t_BC + k*stress_shear
 
-    #Return shear stress multiplied by a constant
-    return stress_DA, stress_BC
+    #Return shear stress multiplied by a constant, it is an array
+    return stress_BC, stress_DA
 
-    # A = np.array([1.0, 2.0])
-    # B = np.array([5.0, 10.0])
-    # C = np.array([4.0, 0.0])
-    # D = np.array([0.0, 0.0])
-    # n_elements = 16
+def get_margin(M, I_xx, c_r, c_t, b, z_span, A_new, B_new, C_new, D_new, pos_cen_list, V, T, t_AB, t_BC, t_CD, t_DA, k_shear_stress, k_shear_buckling, k_column, E, v, length_wing, width_wing, stringer, L_stringer, length_side, width_side):
+    #Get array of points A,B,C,D for each section of the wing
+    A,B,C,D = um.get_ABCD_pos(A_new, B_new, C_new, D_new, c_r, c_t, b, z_span)
+    #Real normal stress of the structure
+    sigma_A, sigma_B, sigma_C, sigma_D = get_normalstress(M, I_xx, A, B, C, D, pos_cen_list)
+    #Real shear stress of the structure, only vertical wals are checked
+    tau_BC, tau_DA = get_max_shearstress(V, T, A, B ,C, D, t_BC, t_DA, k_shear_stress)
 
-    # pos = idealize_structure(A, B, C, D, n_elements)
+    #Only 1 stringer is needed to compute all of the stringer characteristics since all of them have the web in contact with the surface
+    stringer1 = Stringer(stringer[0], stringer[1], stringer[2], stringer[3], stringer[4], stringer[5], stringer[6])
+    #If the moment is positive the upper side will be in tension and if it is negative it will be in compression
+    #It is only necessary to inspect the sign of the first element because since there are no free moments and the lift is always positive since there is no twist
+    if M[0] >0:
+        #Get maximum normal stress due to skin buckling, it only matters in the upper face since it is in compression
+        sigma_A_max = bm.skin_buckling(E, length_wing, width_wing, t_AB, v, loading_edge_type="clamped")
+        sigma_B_max = bm.skin_buckling(E, length_wing, width_wing, t_AB, v, loading_edge_type="clamped")
+        #Get maximum normal stress due to column buckling it only matters in the upper face since it is in compression
+        sigma_stringer_max = bm.column_buckling(E, L_stringer, stringer1.area, stringer1.Ixx(), k_column)
+        #Get maximum shear stress for shear buckling, only side faces matter
+        tau_BC_max = bm.shear_buckling(E, length_side, width_side, t_BC, v, edge_type="clamped")
+        tau_DA_max = bm.shear_buckling(E, length_side, width_side, t_DA, v, edge_type="clamped")
+        
+        #Get maximum normal stress due to skin tension, it only matters in the lower face since it is in tension
+        # sigma_C_max = sigma_tension
+        # sigma_D_max = sigma_tension
+
+        #Get the margin of safety for each mode
+        MoS_web_buck = np.minimum(tau_BC_max/abs(tau_BC), tau_DA_max/abs(tau_DA))
+        MoS_skin_buck = np.minimum(sigma_A_max/abs(sigma_A), sigma_B_max/abs(sigma_B))
+        #For the stringer the maximum stress at A or B is used since the stringer on the corners will experience the higher normal stress
+        MoS_column_buck = np.minimum(sigma_stringer_max/abs(sigma_A), sigma_stringer_max/abs(sigma_B))
+        return MoS_web_buck,MoS_skin_buck, MoS_column_buck
+    else:
+        #Get maximum normal stress due to skin buckling, it only matters in the lower face since it is in compression
+        sigma_C_max = bm.skin_buckling(E, length_wing, width_wing, t_CD, v, loading_edge_type="clamped")
+        sigma_D_max = bm.skin_buckling(E, length_wing, width_wing, t_CD, v, loading_edge_type="clamped")
+        #Get maximum normal stress due to column buckling it only matters in the upper face since it is in compression
+        sigma_stringer_max = bm.column_buckling(E, L_stringer, stringer1.area, stringer1.Ixx(), k_column)
+        #Get maximum shear stress for shear buckling, only side faces matter
+        tau_BC_max = bm.shear_buckling(E, length_side, width_side, t_BC, v, edge_type="clamped")
+        tau_DA_max = bm.shear_buckling(E, length_side, width_side, t_DA, v, edge_type="clamped")
+        #Get maximum normal stress due to skin tension, it only matters in the lower face since it is in tension
+        # sigma_C_max = sigma_tension
+        # sigma_D_max = sigma_tension
+
+        #Get the margin of safety for each mode
+        MoS_web_buck = np.minimum(tau_BC_max/abs(tau_BC), tau_DA_max/abs(tau_DA))
+        MoS_skin_buck = np.minimum(sigma_C_max/abs(sigma_C), sigma_D_max/abs(sigma_D))
+        #For the stringer the maximum stress at C or D is used since the stringer on the corners will experience the higher compressive normal stress
+        MoS_column_buck = np.minimum(sigma_stringer_max/abs(sigma_C), sigma_stringer_max/abs(sigma_D))
+        return MoS_web_buck,MoS_skin_buck, MoS_column_buck
