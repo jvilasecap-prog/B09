@@ -2,7 +2,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import scipy as sp
 import airfoil_computation as ac
-import main_4_2 as m42
+import main_42 as m42
 import os
 
 # defining constants
@@ -19,19 +19,19 @@ sigma_y = 450e6         # obtained from aerospacemetals
 
 # obtaining array with chord over n_stations
 
-chord4span = np.zeros(n_station+1)
+chord4span = np.zeros(n_station)
 
-for i in range(n_station+1):
+for i in range(n_station):
     mf = (1 - i/n_station)*(1 - tr) + tr
     chord4span[i] = mf * rc
 
 # setting up extreme points, y coordinate only
 
-A_z = np.zeros(n_station+1)
-C_z = np.zeros(n_station+1)
-D_z = np.zeros(n_station+1)
+A_z = np.zeros(n_station)
+C_z = np.zeros(n_station)
+D_z = np.zeros(n_station)
 
-for i in range(n_station+1):
+for i in range(n_station):
 
     A_z[i] = ac.upper[12][1]*chord4span[i]        # 12 is pos of chord 0.2 in list
     C_z[i] = ac.lower[35][1]*chord4span[i]
@@ -51,12 +51,12 @@ def tension_stress(y_coord, moment, I_xx):
     sigma = y_coord*moment/I_xx
     return sigma
 
-span_pos = np.zeros(n_station+1)
-sA_span = np.zeros(n_station+1)
-sC_span = np.zeros(n_station+1)
-sD_span = np.zeros(n_station+1)
+span_pos = np.zeros(n_station)
+sA_span = np.zeros(n_station)
+sC_span = np.zeros(n_station)
+sD_span = np.zeros(n_station)
 
-for i in range(n_station+1):
+for i in range(n_station):
     span_pos[i] = (i/n_station)*half_b
 
     # stress calculatoin
@@ -65,14 +65,27 @@ for i in range(n_station+1):
 
 # calculating margin of safety
 
-sigma_y_array = np.ones(n_station+1) * sigma_y
+sigma_y_array = np.ones(n_station) * sigma_y
 
-mos_array = sigma_y_array / sA_span
+sA_span = np.where(sA_span == 0, np.nan, sA_span)
+
+
+mos_array = np.abs(sigma_y_array / sA_span)
+
 
 # plotting spanwise mos (margin of safety)
 
-plt.xdata(span_pos)
-plt.ydata(mos_array)
+fig, ax = plt.subplots(figsize=(8, 5))
+ax.plot(span_pos, mos_array, label="$mos$", linewidth=2)
+ax.ticklabel_format(axis='y', style='sci', scilimits=(0, 0))
+ax.set_xlabel("Spanwise position y [m]")
+ax.set_ylabel("Absolute value safety margin")
+ax.set_title("Safety margin in function of spanwise position")
+ax.grid(True, alpha=0.3)
+ax.legend()
+plt.tight_layout()
+print(type(ax), type(fig))
 plt.show()
+
 
 
