@@ -19,13 +19,13 @@ def get_normalstress(M, I_xx, A, B, C, D, pos_cen_list):
 def get_max_shearstress(V, T, A, B ,C, D, t_BC, t_DA, k):
     #t is an array
     shear_torsion = T/(2*gg.get_Area_array(A, B, C, D))
-    stress_shear = V/((A[:,1]-D[:,1])*t_DA + (B[:,1]-C[:,1])*t_BC)
+    stress_shear = V/((D[:,1]-A[:,1])*t_DA + (C[:,1]-B[:,1])*t_BC)
     #Positivie torsion will give a counterclockwise stress distribution
-    #Positive shear is pointing down
-    #The sign convention for the shear stress is negative if pointing up positive if pointing down
+    #Positive shear stress is pointing down
+    #The final sign of the shear stress is positive since it only matters the absolute value
     
-    stress_DA = shear_torsion/t_DA + k*stress_shear 
-    stress_BC = -shear_torsion/t_BC + k*stress_shear
+    stress_DA = abs(shear_torsion/t_DA + k*stress_shear) 
+    stress_BC = abs(-shear_torsion/t_BC + k*stress_shear)
 
     #Return shear stress multiplied by a constant, it is an array
     return stress_BC, stress_DA
@@ -47,7 +47,7 @@ def get_margin(M, I_xx, c_r, c_t, b, z_span, A_new, B_new, C_new, D_new, pos_cen
         sigma_A_max = bm.skin_buckling(E, length_wing, width_wing, t_AB, v, loading_edge_type="clamped")
         sigma_B_max = bm.skin_buckling(E, length_wing, width_wing, t_AB, v, loading_edge_type="clamped")
         #Get maximum normal stress due to column buckling it only matters in the upper face since it is in compression
-        sigma_stringer_max = bm.column_buckling(E, L_stringer, stringer1.area, stringer1.Ixx(), k_column)
+        sigma_stringer_max = bm.column_buckling(E, L_stringer, stringer1.area, stringer1.Ixx_nosteiner(), k_column)
         #Get maximum shear stress for shear buckling, only side faces matter
         tau_BC_max = bm.shear_buckling(E, length_side, width_side, t_BC, v, edge_type="clamped")
         tau_DA_max = bm.shear_buckling(E, length_side, width_side, t_DA, v, edge_type="clamped")
@@ -57,6 +57,8 @@ def get_margin(M, I_xx, c_r, c_t, b, z_span, A_new, B_new, C_new, D_new, pos_cen
         # sigma_D_max = sigma_tension
 
         #Get the margin of safety for each mode
+        print(f"tau_BC_max: {tau_BC_max}, tau_DA_max: {tau_DA_max}")
+        print(f"sigma_A_max: {sigma_A_max}, sigma_B_max: {sigma_B_max}")
         MoS_web_buck = np.minimum(tau_BC_max/abs(tau_BC), tau_DA_max/abs(tau_DA))
         MoS_skin_buck = np.minimum(sigma_A_max/abs(sigma_A), sigma_B_max/abs(sigma_B))
         #For the stringer the maximum stress at A or B is used since the stringer on the corners will experience the higher normal stress
@@ -67,7 +69,7 @@ def get_margin(M, I_xx, c_r, c_t, b, z_span, A_new, B_new, C_new, D_new, pos_cen
         sigma_C_max = bm.skin_buckling(E, length_wing, width_wing, t_CD, v, loading_edge_type="clamped")
         sigma_D_max = bm.skin_buckling(E, length_wing, width_wing, t_CD, v, loading_edge_type="clamped")
         #Get maximum normal stress due to column buckling it only matters in the upper face since it is in compression
-        sigma_stringer_max = bm.column_buckling(E, L_stringer, stringer1.area, stringer1.Ixx(), k_column)
+        sigma_stringer_max = bm.column_buckling(E, L_stringer, stringer1.area, stringer1.Ixx_nosteiner(), k_column)
         #Get maximum shear stress for shear buckling, only side faces matter
         tau_BC_max = bm.shear_buckling(E, length_side, width_side, t_BC, v, edge_type="clamped")
         tau_DA_max = bm.shear_buckling(E, length_side, width_side, t_DA, v, edge_type="clamped")

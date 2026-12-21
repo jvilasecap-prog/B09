@@ -81,7 +81,7 @@ class Stringer:
 
         centroid_corner = [x - d_1*np.cos(base_theta), y - d_1*np.sin(base_theta)]
         [x_c, y_c] = centroid_corner
-        centroid_web = [x_c + d_2*np.cos(web_theta), y_c + d_1*np.sin(web_theta)]
+        centroid_web = [x_c + d_2*np.cos(web_theta), y_c + d_2*np.sin(web_theta)]
 
         self.elements = [
             Line(x, y, l_base, base_theta, t),
@@ -99,7 +99,11 @@ class Stringer:
         D_CEN[0] /= self.area
         D_CEN[1] /= self.area
         return D_CEN
-    def Ixx(self):
+    def Ixx(self, y_cen):
+        D_CEN = self.centroid()
+        return self.elements[0].Ixx(D_CEN) + self.elements[1].Ixx(D_CEN) - self.elements[2].Ixx(D_CEN) + self.area * (self.y - y_cen)**2
+
+    def Ixx_nosteiner(self):
         D_CEN = self.centroid()
         return self.elements[0].Ixx(D_CEN) + self.elements[1].Ixx(D_CEN) - self.elements[2].Ixx(D_CEN)
 

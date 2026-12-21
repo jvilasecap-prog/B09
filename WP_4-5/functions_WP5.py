@@ -118,7 +118,7 @@ def global_Ixx(n_stations, t_AB, t_BC, t_CD, t_DA, z_span, A_new, B_new, C_new, 
         Points = [Point(float(x), float(y), float(l_web*t + l_base*t - t**2))for x, y, l_web, l_base, t, base_theta, orientation in A_array]
      
         pos_cen = gg.global_Centroid(Lines, Points)
-        Ixx = sum(Line.Ixx(pos_cen) for Line in Lines) + sum(Stringer.Ixx() for Stringer in Stringers)
+        Ixx = sum(Line.Ixx(pos_cen) for Line in Lines) + sum(Stringer.Ixx(pos_cen[1]) for Stringer in Stringers)
         J = gg.global_J(Lines, A, B, C, D)
 
         Ixx_list[i] = Ixx

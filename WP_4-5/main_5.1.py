@@ -2,8 +2,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 import scipy as sp
 
-import geometry_properties as gp
-import buckling_MoS as b
+from geometry_properties import Stringer
+import buckling_MoS as bm
 import stress_computations as sc
 import general_geometry as gg
 import functions_WP5 as um
@@ -97,10 +97,27 @@ width_wing = 1.5 #meters
 length_side = 1.5 #meters
 width_side = 1.5 #meters
 v = 0.3
+A,B,C,D = um.get_ABCD_pos(A_new, B_new, C_new, D_new, c_r, c_t, b, z_span)
+#print(f"max shear stress:{sc.get_max_shearstress(V, T, A, B ,C, D, t_BC, t_DA, 1.5)}")
+stringer1 = Stringer(Stringers_list[0][0], Stringers_list[0][1], Stringers_list[0][2], Stringers_list[0][3], Stringers_list[0][4], Stringers_list[0][5], Stringers_list[0][6])
+print(f"sigma_A_max{bm.skin_buckling(E, length_wing, width_wing, t_AB, v, loading_edge_type="clamped")}")
 
 MoS_web_buck,MoS_skin_buck, MoS_column_buck = sc.get_margin(M, Ixx_list, c_r, c_t, b, z_span, A_new, B_new, C_new, D_new, pos_cen_list, V, T, t_AB, t_BC, t_CD, t_DA, k_shear_stress, k_shear_buckling, k_column, E, v, length_wing, width_wing, Stringers_list[0], L_stringer, length_side, width_side)
 v = gg.get_deflection(M, Ixx_list, E, z_span)
 theta = gg.get_twist(T, J_list, G, z_span)
+
+#PLOT Ixx and J
+fig, ax = plt.subplots(figsize=(8, 5))
+ax.plot(z_span, Ixx_list, label=r"$I_{xx}$", linewidth=2)
+ax.plot(z_span, J_list, label=r"$J$", linewidth=2)
+ax.ticklabel_format(axis='y', style='sci', scilimits=(0, 0))
+ax.set_xlabel("Spanwise position y [m]")
+ax.set_ylabel(r"Second moment of area [m$^4$]")
+ax.set_title(r"$I_{xx}$ and J$ along the wingspan design 3")
+ax.grid(True, alpha=0.3)
+ax.legend()
+plt.tight_layout()
+plt.show()
 
 #Plot the margin of safeties
 fig, ax = plt.subplots(figsize=(8, 5))
